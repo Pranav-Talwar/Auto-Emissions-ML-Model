@@ -1,6 +1,9 @@
+import os
+import matplotlib
+matplotlib.use('Agg')
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns 
+import seaborn as sns
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
@@ -12,15 +15,15 @@ import numpy as np
 import joblib
 
 
-data = pd.read_csv('customer_churn.csv')
+data = pd.read_csv('vehicle_emissions.csv')
 print(data.head())
 data.info()
 
-x = [data.drop('CO2_emissions', axis=1  )]
-y = data['CO2_emissions']
+X = data.drop('CO2_Emissions', axis=1)
+y = data['CO2_Emissions']
 # Preprocess data
 # Identify numeric and categorical columns
-numerical_cols = ['Engine_Size', 'Cylinders', 'Fuel_Consumption_in_City(L/100 km)',
+numerical_cols = ['Model_Year', 'Engine_Size', 'Cylinders', 'Fuel_Consumption_in_City(L/100 km)',
                   'Fuel_Consumption_in_City_Hwy(L/100 km)', 'Fuel_Consumption_comb(L/100km)']
 categorical_cols = ['Make', 'Model', 'Vehicle_Class', 'Transmission', 'Smog_Level']
 
@@ -56,11 +59,16 @@ y_pred = pipeline.predict(X_test)
 # Print the shape of training and testing datasets for verification
 print(f'Training data shape: {X_train.shape}')
 print(f'Test data shape: {X_test.shape}')
-print(pd.DataFrame(X_train).head())
+print(X_train.head())
 
 # Get the names of encoded categorical columns
 # This is useful for interpreting the transformed feature set
-encoded_columns = pipeline.named_steps['preprocessor'].named_transformers_['cat']['encoder'].get_feature_names_out(categorical_cols)
+encoded_columns = (
+    pipeline.named_steps['preprocessor']
+    .named_transformers_['cat']
+    .named_steps['encoder']
+    .get_feature_names_out(categorical_cols)
+)
 print(encoded_columns)
 
 
@@ -76,7 +84,8 @@ print(f"Root Mean Squared Error: {rmse:.2f}")  # Lower is better
 print(f"Mean Absolute Error: {mae:.2f}")  # Lower is better
 
 
-joblib.dump(pipeline, 'vehicle_emissions_pipeline.joblib')
+os.makedirs('output', exist_ok=True)
+joblib.dump(pipeline, 'output/vehicle_emissions_pipeline.joblib')
 
 
 metrics = ['R²', 'RMSE', 'MAE']
@@ -87,7 +96,8 @@ plt.title('Model Performance Metrics')
 plt.ylabel('Value')
 for i, v in enumerate(values):
     plt.text(i, v + 0.02, f"{v:.2f}", ha='center')
-plt.show()
+plt.savefig('output/metrics.png')
+plt.close()
 
 
 
@@ -98,11 +108,13 @@ plt.plot([y_test.min(), y_test.max()], [y_test.min(), y_test.max()], color='red'
 plt.title('Actual vs Predicted CO₂ emissions')
 plt.xlabel('Actual CO₂ Emissions')
 plt.ylabel('Predicted CO₂ Emissions')
-plt.show()
+plt.savefig('output/actual_vs_predicted.png')
+plt.close()
 
 
 corr_matrix = data[numerical_cols + ['CO2_Emissions']].corr()
 plt.figure(figsize=(10, 8))
 sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt='.2f')
 plt.title('Correlation Heatmap')
-plt.show()
+plt.savefig('output/correlation_heatmap.png')
+plt.close()
